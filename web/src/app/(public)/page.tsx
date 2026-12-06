@@ -1,113 +1,102 @@
 import Link from "next/link";
-import { ArrowUpRight, Lock } from "lucide-react";
-import { arkivWriterAddress } from "@/lib/receipts/arkiv";
-import { arkivAddressUrl, CRE_SCOREBOARD, DEMO_SEALED, sepoliaAddressUrl, swarmProofPath, zgProofPath } from "@/lib/proof-urls";
-import { providersFor } from "@/lib/server/zerog-providers";
-import { FrontNav, HeroReceipt } from "@/components/front-door";
+import { ArrowUpRight, ShieldCheck } from "lucide-react";
 import { REPO } from "@/components/repo";
-import { LeavesLaptop } from "@/components/leaves-laptop";
-import { DemoRolesBand } from "@/components/demo-roles-band";
-import { StepIllo } from "@/components/week-steps";
-import { ProofAnchor } from "@/components/proof-links";
 import { Logo } from "@/components/space-header";
+import { ProofAnchor } from "@/components/proof-links";
+import { AgentReceiptPaper, money, TrustBadge } from "@/components/agents/agent-receipt";
+import { agentWeek, listAgents, signedWeek } from "@/lib/agents/store";
+import { hashscanTopic, hederaTopic } from "@/lib/agents/hedera";
+import { ENS_APP } from "@/lib/agents/ens";
 
-// The front door. Two sides of one product (the company, and each employee on their laptop), one
-// side product for anyone (AI Wrapped), the demo company to look around, and what it runs on, each
-// with a live place to check it.
+export const dynamic = "force-dynamic";
+
+// The front door: Juicebox for Agents. A signed weekly receipt for every AI agent that spends
+// money, anchored on Hedera and found by its ENS name. The original Juicebox (for teams) is at /work.
 export default async function FrontDoor() {
-  const [provider] = await providersFor();
-  const writer = arkivWriterAddress();
+  const weeks = listAgents()
+    .map((a) => agentWeek(a.id))
+    .filter((w): w is NonNullable<typeof w> => !!w);
+  const hero = weeks.find((w) => w.profile.id === "travel") ?? weeks[0];
+  const heroReceipt = hero ? await signedWeek(hero) : undefined;
+  const topic = hederaTopic();
   return (
     <div className="fd">
-      <FrontNav />
+      <header className="fd-nav">
+        <div className="fd-wrap fd-nav-in">
+          <Link className="t-logo" href="/" aria-label="Juicebox for Agents, front door">
+            <Logo />
+            <span className="t-logo-word">Juicebox</span>
+            <span className="text-sm font-medium text-[var(--mute)]">for agents</span>
+          </Link>
+          <nav className="fd-links" aria-label="Main">
+            <a href="#how">How it works</a>
+            <Link href="/agents">Your agents</Link>
+            <Link href="/agents/lookup">Check an agent</Link>
+            <Link href="/work">For teams</Link>
+          </nav>
+          <div className="fd-nav-right">
+            <a className="fd-quiet" href={REPO} target="_blank" rel="noreferrer">
+              GitHub
+              <ArrowUpRight className="size-3.5" aria-hidden="true" />
+            </a>
+            <Link className="btn btn-primary" href="/agents">
+              Try the demo
+            </Link>
+          </div>
+        </div>
+      </header>
+
       <main>
         <section className="fd-hero" aria-labelledby="hero-h">
           <div className="fd-wrap fd-hero-grid">
             <div>
               <h1 id="hero-h" className="disp h-hero">
-                What did your AI get done this week?
+                What did your AI agents spend this week?
               </h1>
               <p className="fd-lede">
-                Everyone is token maxing. Nobody can say what it bought. Juicebox turns your Claude Code and Codex sessions into a weekly receipt: what you
-                built, fixed and figured out, and what each one cost. Your team sees the work behind the tokens, not just the bill.
+                Agents now hold wallets and pay on their own for data, compute, APIs and other agents. Their owners see a list of transfers and nothing else. Juicebox turns every payment into a
+                weekly receipt <b>the agent signs itself</b>: what it bought, why, whether it used it, and what it wasted. The receipt is written to <b>Hedera</b>, and anyone can find it by
+                the agent&apos;s <b>ENS name</b>.
               </p>
               <div className="fd-ctas">
-                <a className="btn btn-primary btn-lg" href="#demo">
-                  Try the demo company
-                </a>
-                <a className="btn btn-secondary btn-lg" href={REPO} target="_blank" rel="noreferrer">
-                  Run it on your laptop
-                  <ArrowUpRight className="size-4" aria-hidden="true" />
-                </a>
+                <Link className="btn btn-primary btn-lg" href="/agents">
+                  See the demo agents
+                </Link>
+                <Link className="btn btn-secondary btn-lg" href="/agents/lookup">
+                  Check an agent by ENS name
+                </Link>
               </div>
               <ul className="fd-facts">
                 <li>
-                  <Lock className="size-4" aria-hidden="true" />
-                  Your prompts never leave the laptop.
+                  <ShieldCheck className="size-4" aria-hidden="true" />
+                  Signed by the agent&apos;s own key. Anchored on Hedera Consensus Service. Nobody can edit it later.
                 </li>
               </ul>
             </div>
-            <HeroReceipt barcodeHex={DEMO_SEALED.entity} />
+            {hero && heroReceipt && (
+              <div className="mx-auto w-full max-w-[400px]">
+                <AgentReceiptPaper w={hero} r={heroReceipt} />
+              </div>
+            )}
           </div>
         </section>
 
-        <section className="fd-sec" aria-labelledby="sides-h">
+        <section className="fd-sec" aria-labelledby="why-h">
           <div className="fd-wrap">
             <div className="fd-sec-head">
-              <h2 id="sides-h" className="disp h-sec">
-                One receipt, two sides
+              <h2 id="why-h" className="disp h-sec">
+                Agents spend money. Nobody checks the receipt.
               </h2>
-              <p>The person who did the work writes and signs it. The company reads it. After that, nobody can change it, not the company and not us.</p>
+              <p>
+                An agent that pays twice for the same data, buys a result it never uses or keeps retrying past its budget looks exactly like a good agent on a block explorer. Before you give an
+                agent a bigger budget, hire it or let it pay you, you need three answers.
+              </p>
             </div>
-            <div className="fd-ticket">
-              <div className="fd-half">
-                <span className="fd-who">On your laptop</span>
-                <h3 className="disp h-card">For engineers: send your weekly receipt</h3>
-                <p>A private AI on 0G writes your week from your sessions, paid from your own 0G credits. You check it, sign the whole receipt and send it to your team.</p>
-                <ol className="mini-steps" aria-label="Every week">
-                  <li>
-                    <span className="n">1</span>Write
-                  </li>
-                  <li>
-                    <span className="n sign">2</span>Sign
-                  </li>
-                  <li>
-                    <span className="n">3</span>Send
-                  </li>
-                </ol>
-                <Link className="btn btn-primary" href="/me">
-                  Open my week
-                </Link>
-              </div>
-              <div className="fd-perf" aria-hidden="true" />
-              <div className="fd-half">
-                <span className="fd-who">For leads and managers</span>
-                <h3 className="disp h-card">For companies: see what everyone got done</h3>
-                <p>
-                  Everyone&apos;s signed week, by team and by person, with the pull requests behind it and where the AI money went. Leads sign in with GitHub.
-                  Your company is your GitHub org.
-                </p>
-                <ol className="mini-steps" aria-label="For companies">
-                  <li>
-                    <span className="n">1</span>Set up once
-                  </li>
-                  <li>
-                    <span className="n">2</span>Sign in with GitHub
-                  </li>
-                  <li>
-                    <span className="n">3</span>See everyone&apos;s week
-                  </li>
-                </ol>
-                <Link className="btn btn-primary" href="/company">
-                  Open the company page
-                </Link>
-              </div>
-            </div>
-            <div className="fd-monthly">
-              <span className="svc">Just for fun</span>
-              <p>AI Wrapped: how you talk to AI, for anyone. Nothing to do with receipts, never sent to a company.</p>
-              <ProofAnchor href="/wrapped">Open AI Wrapped</ProofAnchor>
-            </div>
+            <ol className="fd-steps">
+              <Q n="1" t="What did it buy?" b="Every payment, with who was paid, why and the Hedera transaction behind it, sorted into Bought data, Paid for compute, Hired an agent and Paid a service." />
+              <Q n="2" t="What was wasted?" b="Paid twice for the same thing, result never used, task abandoned, over the task budget. Each one is named, with its cost." />
+              <Q n="3" t="Can I trust it?" b="A trust score: 70% how much of its money did useful work, 30% how many tasks it finished. It is signed, public and checkable by anyone." />
+            </ol>
           </div>
         </section>
 
@@ -115,62 +104,43 @@ export default async function FrontDoor() {
           <div className="fd-wrap">
             <div className="fd-sec-head">
               <h2 id="how-h" className="disp h-sec">
-                How a week works
+                How it works
               </h2>
-              <p>
-                Set up once on your laptop: connect GitHub, join your company, sign in with 0G and let Juicebox read your Claude Code and Codex logs. Then
-                every week takes three steps.
-              </p>
+              <p>Four steps, and none of them needs you to trust us.</p>
             </div>
-            <ol className="fd-steps">
-              <li className="fd-step">
-                <StepIllo kind="write" />
-                <h3 className="disp h-card">
-                  <span className="num-k">1</span>Write
-                </h3>
-                <p>The private AI on 0G reads a trimmed summary of each session and writes one line for each thing you got done. It costs about a cent a week, from your own 0G credits.</p>
-              </li>
-              <li className="fd-step">
-                <StepIllo kind="sign" />
-                <h3 className="disp h-card">
-                  <span className="num-k">2</span>Sign
-                </h3>
-                <p>You read it and sign it with a key made on your laptop. The signature covers every line, the pull requests and every number. The whole week goes, nothing is picked out.</p>
-              </li>
-              <li className="fd-step">
-                <StepIllo kind="send" />
-                <h3 className="disp h-card">
-                  <span className="num-k">3</span>Send
-                </h3>
-                <p>It becomes one read-only record on Arkiv that you own. The full list goes to Swarm, encrypted on your laptop, so only your company&apos;s key opens it.</p>
-              </li>
+            <ol className="fd-steps md:!grid-cols-4">
+              <Q n="1" t="Log" b="The agent writes one line per task and per payment, with its Hedera transaction id. `npm run agent -- pay` sends real HBAR and logs it in one step." />
+              <Q n="2" t="Sort" b="Juicebox sorts every payment into a category, spots the waste and works out the week's trust score." />
+              <Q n="3" t="Sign" b="The agent signs the whole week with its own key (EIP-712), over every number and a Merkle root of every payment." />
+              <Q n="4" t="Anchor" b="The signed receipt goes to a Hedera Consensus Service topic. The agent's ENS name points to that topic, so anyone can check the agent by its name." />
             </ol>
-            <div className="fd-monthly">
-              <span className="svc">Chainlink</span>
-              <p>
-                And once a month, Chainlink checks each team on its own: every signature, the signed totals, and whether what shipped is still there. The
-                score goes on Ethereum Sepolia, where nobody can change it.
-              </p>
-              <ProofAnchor href="/company/team">See a team&apos;s monthly check</ProofAnchor>
-            </div>
-            <p className="mt-6 text-[15px] text-[var(--ink-2)]">
-              <Link className="plink" href="/how">
-                The whole story, step by step
-              </Link>{" "}
-              <span className="host">Opens here</span>
-            </p>
           </div>
         </section>
 
-        <section className="fd-sec" aria-labelledby="leaves-h">
+        <section className="fd-sec" aria-labelledby="agents-h">
           <div className="fd-wrap">
             <div className="fd-sec-head">
-              <h2 id="leaves-h" className="disp h-sec">
-                What leaves your laptop
+              <h2 id="agents-h" className="disp h-sec">
+                Meet the demo agents
               </h2>
-              <p>Very little, and each piece has one reader. Here is the same week, seen three ways.</p>
+              <p>Three agents working for shiv.eth this week. The payments are made up for the demo; the signatures are real.</p>
             </div>
-            <LeavesLaptop />
+            <div className="grid gap-4 md:grid-cols-3">
+              {weeks.map((w) => (
+                <Link key={w.profile.id} href={`/agents/${w.profile.id}`} className="card card-pad block no-underline transition hover:shadow-md">
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <div className="text-lg font-semibold text-[var(--ink)]">{w.profile.name}</div>
+                      <div className="font-mono text-sm text-[var(--mute)]">{w.profile.ens}</div>
+                    </div>
+                    <TrustBadge n={w.trust} />
+                  </div>
+                  <p className="mt-3 text-[15px] text-[var(--ink-2)]">
+                    Spent {money(w.spendUsd)} on {w.payments.length} payments, wasted <span className="font-semibold text-[var(--bad)]">{money(w.wasteUsd)}</span>, finished {w.tasksDone} of {w.tasks.length} tasks.
+                  </p>
+                </Link>
+              ))}
+            </div>
           </div>
         </section>
 
@@ -180,32 +150,29 @@ export default async function FrontDoor() {
               <h2 id="runs-h" className="disp h-sec">
                 What it runs on, and where to check it
               </h2>
-              <p>You do not have to trust us. Each piece has a public place where you can see it working.</p>
+              <p>Each piece has a public place where you can see it working.</p>
               <p className="fd-check-line">
-                Got a receipt file or link? <ProofAnchor href="/verify">Check a receipt</ProofAnchor>
+                Know an agent&apos;s name? <ProofAnchor href="/agents/lookup">Check an agent</ProofAnchor>
               </p>
             </div>
             <ul className="fd-proofs">
-              <Service name="0G" body="A private AI in a hardware enclave reads each session and writes the week, paid from the employee's own 0G credits." href={provider ? zgProofPath(provider) : undefined} label="0G's TEE check of the provider" />
               <Service
-                name="Arkiv"
-                body="Every receipt sent is a read-only record on Arkiv, owned by the person who signed it. The company wallet only pays the fee."
-                href={writer ? arkivAddressUrl(writer) : undefined}
-                label="Every record it wrote, on the Arkiv explorer"
+                name="Hedera"
+                body="Agents pay in HBAR on Hedera testnet. Every signed receipt goes to a Hedera Consensus Service topic that only our key can write to, with a consensus timestamp and sequence number. Anyone reads it back from the public mirror node."
+                href={topic ? hashscanTopic(topic) : undefined}
+                label="The receipts topic on HashScan"
               />
-              <Service name="Swarm" body="Each week's full list is encrypted on the laptop and kept on Swarm, where only the company's key opens it." href={swarmProofPath(DEMO_SEALED.swarm, DEMO_SEALED.entity)} label="One encrypted week, fetched live" />
               <Service
-                name="Chainlink"
-                body="Once a month, a Chainlink CRE workflow reads each team's receipts from Arkiv, checks every signature, re-checks on GitHub that what shipped is still there and writes the score to Ethereum Sepolia. Only Chainlink can post it."
-                href={`${sepoliaAddressUrl(CRE_SCOREBOARD.address)}#events`}
-                label="Every score on Sepolia Etherscan"
+                name="ENS"
+                body="An agent is a subname of its owner (travel.shiv.eth). The name resolves to the agent's signing key, and the text records juicebox.hcs and juicebox.trust say where its receipts are and how far to trust it."
+                href={ENS_APP}
+                label="The ENS app"
               />
-              <Service name="GitHub" body="Your company is your GitHub org and your team is your GitHub team. All of the code is open." href={REPO} label="The code on GitHub" />
+              <Service name="EIP-712" body="The agent signs its own receipt. A Merkle root over every payment means nothing can be added, removed or changed without breaking the signature." />
+              <Service name="Juicebox" body="This extends Juicebox, our ETHGlobal Mumbai project: signed weekly receipts for what people get done with AI. Agents get the same treatment for what they spend." href="/work" label="The original Juicebox, for teams" />
             </ul>
           </div>
         </section>
-
-        <DemoRolesBand id="demo" />
       </main>
 
       <footer className="fd-foot">
@@ -214,11 +181,11 @@ export default async function FrontDoor() {
             <Logo />
             <span className="t-logo-word">Juicebox</span>
           </Link>
-          <p>Built at ETHGlobal Mumbai, November 2026. Testnets only.</p>
+          <p>Built at ETHGlobal Agentic Markets, December 2026. Testnets only.</p>
           <nav aria-label="Footer">
-            <a href="#how">How it works</a>
-            <Link href="/verify">Check a receipt</Link>
-            <Link href="/wrapped">AI Wrapped</Link>
+            <Link href="/agents">Your agents</Link>
+            <Link href="/agents/lookup">Check an agent</Link>
+            <Link href="/work">For teams</Link>
             <a href={REPO} target="_blank" rel="noreferrer">
               GitHub
             </a>
@@ -229,13 +196,25 @@ export default async function FrontDoor() {
   );
 }
 
-function Service({ name, body, href, label }: { name: string; body: string; href?: string; label: string }) {
+function Q({ n, t, b }: { n: string; t: string; b: string }) {
+  return (
+    <li className="fd-step">
+      <h3 className="disp h-card">
+        <span className="num-k">{n}</span>
+        {t}
+      </h3>
+      <p>{b}</p>
+    </li>
+  );
+}
+
+function Service({ name, body, href, label }: { name: string; body: string; href?: string; label?: string }) {
   return (
     <li className="fd-proof">
       <span className="svc">{name}</span>
       <div>
         <p>{body}</p>
-        {href && <ProofAnchor href={href}>{label}</ProofAnchor>}
+        {href && label && <ProofAnchor href={href}>{label}</ProofAnchor>}
       </div>
     </li>
   );
