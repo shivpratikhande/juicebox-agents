@@ -1,3 +1,51 @@
+# Juicebox for Agents
+
+**What did your AI agents spend this week, and can you trust them?**
+
+Built at ETHGlobal **Agentic Markets** (Continuity track: extends [Juicebox](#juicebox), our ETHGlobal Mumbai project).
+
+AI agents now hold wallets and pay for things on their own: data feeds, GPU time, APIs, other agents. Their owner sees a list of transfers to `0.0.4811902` and has no idea what any of it bought, whether the agent used it, or whether it paid twice. Juicebox for Agents turns an agent's payments into **one signed weekly receipt per agent**:
+
+> **travel.shiv.eth** spent **$2.72** this week. Bought data x3 ($0.85). Hired an agent ($0.25). Paid a service x2 ($0.90). **Wasted $0.72**: paid twice for the same flight prices, bought an FX rate it never used, went over budget retrying a table booking. 2 of 3 tasks done. **Trust 71/100.**
+
+## How it works
+
+1. **The agent logs as it works.** One JSON line per task its owner gives it and per payment: who it paid, how much, the **Hedera transaction id**, why, and whether a later step used the result (`npm run agent -- pay ...` sends real HBAR on Hedera testnet and logs it in one step).
+2. **Juicebox sorts every payment.** Bought data, Paid for compute, Hired an agent, Paid a service, or **Wasted**, with the reason: result never used, paid twice for the same thing, task abandoned, over the task budget. Each agent gets a **trust score**: 70% how much of its money did useful work, 30% how many tasks it finished.
+3. **The agent signs its own receipt.** EIP-712, with the agent's own key, over every number plus a Merkle root of every payment and its Hedera tx id. Anyone can check that nothing was added, removed or changed.
+4. **Written to Hedera Consensus Service.** The signed digest, totals and signature go to an HCS topic: a public, ordered, timestamped log that neither the agent nor we can edit. Anyone reads it back from the public mirror node.
+5. **Found by its ENS name.** The agent is a subname of its owner (`travel.shiv.eth`). The name points at the agent's signing address, and the text records `juicebox.hcs` (its Hedera topic) and `juicebox.trust` say where its receipts are. **Check an agent** (`/agents/lookup`) takes just an ENS name: it resolves the address, reads the topic from Hedera and checks that every receipt was signed by that address. Do this before you hire an agent or let one pay you.
+
+## Sponsors
+
+| | What we use | Where |
+|---|---|---|
+| **Hedera** | Agents pay in HBAR on Hedera testnet (`TransferTransaction`). Every signed receipt is submitted to a **Hedera Consensus Service** topic with a submit key. Receipts and payments are read back and checked through the **mirror node**, and HashScan links appear on every payment and receipt | [web/src/lib/agents/hedera.ts](web/src/lib/agents/hedera.ts) |
+| **ENS** | Agent identity: an agent is an ENS subname of its owner. The name resolves to the agent's signing key, and the text records `juicebox.hcs` and `juicebox.trust` link it to its receipts on Hedera. Lookup by name checks signatures against the resolved address | [web/src/lib/agents/ens.ts](web/src/lib/agents/ens.ts), `/agents/lookup` |
+
+## Run it
+
+```bash
+cd web && npm install && npm run dev
+```
+
+Open **http://localhost:3000/agents**. The demo owner `shiv.eth` has three agents (Trip planner, Research assistant, Deal hunter). Their payments are synthetic and their signatures are real.
+
+Live on Hedera testnet (keys in `web/.env.local`, see `.env.example`):
+
+```bash
+npm run agent -- key                                              # the agent's signing key -> AGENT_PRIVATE_KEY
+npm run agent -- init mybot "My bot" mybot.yourname.eth 0xOwner   # create its log
+npm run agent -- task mybot t1 "Find flight prices" --budget 1
+npm run agent -- pay mybot t1 0.0.1234 1 "Flight prices BOM-GOI" --kind data --payee flights.x402.dev
+npm run agent -- anchor mybot                                     # sign + write to Hedera HCS
+npm run agent -- topic 0.0.TOPIC                                  # read receipts back from Hedera
+```
+
+Then set `juicebox.hcs` on the agent's ENS name to the topic id and check it at `/agents/lookup`.
+
+---
+
 # Juicebox
 
 **What did your AI get done this week?**
