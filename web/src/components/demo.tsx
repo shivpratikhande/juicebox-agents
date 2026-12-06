@@ -66,6 +66,8 @@ export function LeaveDemo({ className = "" }: { className?: string }) {
 export function DemoBanner() {
   const path = usePathname();
   const role = roleFor(path);
+  // The Acme demo belongs to the original Juicebox (for teams); the agents side has its own demo.
+  if (path === "/" || path.startsWith("/agents")) return null;
   return (
     <div className="t-demo print:hidden">
       <div className="t-demo-in">

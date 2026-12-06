@@ -19,6 +19,9 @@ export function FrontNav() {
           <span className="t-logo-word">Juicebox</span>
         </Link>
         <nav className="fd-links" aria-label="Main">
+          <Link href="/agents">
+            <b>For agents</b>
+          </Link>
           <a href="#how">How it works</a>
           <Link href="/verify">Check a receipt</Link>
           <Link href="/wrapped">AI Wrapped</Link>
@@ -41,6 +44,7 @@ export function FrontNav() {
           <a href="#how" onClick={close}>
             How it works
           </a>
+          <Link href="/agents">For agents</Link>
           <Link href="/verify">Check a receipt</Link>
           <Link href="/wrapped">AI Wrapped</Link>
           <a href={REPO} target="_blank" rel="noreferrer">
